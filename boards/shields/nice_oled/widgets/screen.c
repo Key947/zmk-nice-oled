@@ -38,16 +38,6 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <raw_hid/hid.h>
 #endif
 
-#if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK)
-    // Idle phase: only the clock. No rotate step, the clock is drawn in screen coordinates.
-    if (nice_clock_mode() != NICE_CLOCK_ACTIVE) {
-        lv_canvas_fill_bg(canvas, LVGL_BACKGROUND, LV_OPA_COVER);
-        nice_clock_draw(canvas, true);
-        return;
-    }
-#endif
-
-
 #if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_MODIFIERS_INDICATORS_FIXED)
 #include <zmk/events/keycode_state_changed.h>
 #include <zmk/hid.h>
@@ -871,6 +861,15 @@ static struct zmk_widget_hid_indicators hid_indicators_widget;
 
 static void draw_canvas(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
     lv_obj_t *canvas = lv_obj_get_child(widget, 0);
+
+#if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK)
+    // Idle phase: only the clock. No rotate step, the clock is drawn in screen coordinates.
+    if (nice_clock_mode() != NICE_CLOCK_ACTIVE) {
+        lv_canvas_fill_bg(canvas, LVGL_BACKGROUND, LV_OPA_COVER);
+        nice_clock_draw(canvas, true);
+        return;
+    }
+#endif
 
     // Draw widgets
     draw_background(canvas);
