@@ -69,6 +69,12 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_NICE_OLED_WIDGET_STATUS)
       target_sources_ifdef(CONFIG_NICE_OLED_WIDGET_MODIFIERS_INDICATORS_LUNA app PRIVATE widgets/modifiers.c)
       target_sources_ifdef(CONFIG_NICE_OLED_WIDGET_MODIFIERS_INDICATORS_FIXED_SYMBOL app PRIVATE assets/modifiers_sym.c)
 
+      if(CONFIG_NICE_OLED_WIDGET_CLOCK)
+        zephyr_library_sources(widgets/clock.c)
+        zephyr_library_sources(widgets/clock_draw.c)
+        zephyr_library_sources(widgets/behavior_clock.c)
+      endif()
+      
       if(CONFIG_NICE_OLED_WIDGET_RESPONSIVE)
         # target_sources_ifdef(CONFIG_NICE_OLED_WIDGET_RESPONSIVE_BONGO_CAT app PRIVATE assets/responsive_bongo_cat_images.c)
         target_sources_ifdef(CONFIG_NICE_OLED_WIDGET_RESPONSIVE_BONGO_CAT app PRIVATE widgets/responsive_bongo_cat.c)

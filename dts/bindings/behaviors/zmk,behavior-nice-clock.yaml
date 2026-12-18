@@ -1,0 +1,8 @@
+# Copyright (c) 2025 nice!oled contributors
+# SPDX-License-Identifier: MIT
+
+description: nice!oled clock adjust behavior (hour/minute +/-, zero seconds)
+
+compatible: "zmk,behavior-nice-clock"
+
+include: one_param.yaml

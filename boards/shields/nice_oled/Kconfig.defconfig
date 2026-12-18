@@ -269,6 +269,98 @@ endif # NICE_OLED_WIDGET_RESPONSIVE_BONGO_CAT }}}
 endif
 
 ##}}}
+
+### NICE OLED WIDGET CLOCK (standalone, no host / Raw HID needed) {{{
+config NICE_OLED_WIDGET_CLOCK
+    bool "Standalone clock widget (counts from boot, set with the &nclk behavior)"
+    default n
+
+if NICE_OLED_WIDGET_CLOCK
+
+config NICE_OLED_WIDGET_CLOCK_START_HOUR
+    int "Hour shown right after power-up (0-23)"
+    range 0 23
+    default 12
+
+config NICE_OLED_WIDGET_CLOCK_START_MINUTE
+    int "Minute shown right after power-up (0-59)"
+    range 0 59
+    default 0
+
+# ---- while typing (full screen) ----
+config NICE_OLED_WIDGET_CLOCK_SHOW_ACTIVE
+    bool "Show the clock on the normal screen while typing"
+    default y
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_X
+    int "Clock X (top-left of the digits, 0 = left edge of the panel)"
+    default 40
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_Y
+    int "Clock Y (top-left of the digits, 0 = top edge of the panel)"
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_FONT
+    int "Clock size: 8, 12, 16, 22, 32 or 48 (other values round down)"
+    range 8 48
+    default 22
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_LETTER_SPACE
+    int "Extra pixels between characters (negative = tighter)"
+    range -16 32
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_ROTATION
+    int "Clock rotation in degrees clockwise: 0, 90, 180 or 270"
+    range 0 270
+    default 0
+
+# ---- after ZMK's idle timeout (clock only) ----
+config NICE_OLED_WIDGET_CLOCK_IDLE_EXTRA_MS
+    int "How long the clock-only screen stays on after ZMK goes idle (ms, 0 = off)"
+    range 0 3600000
+    default 60000
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_CENTER
+    bool "Center the idle clock on the panel (X/Y then act as an offset from center)"
+    default y
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_X
+    int "Idle clock X (offset from center, or absolute if CENTER is off)"
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_Y
+    int "Idle clock Y (offset from center, or absolute if CENTER is off)"
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_FONT
+    int "Idle clock size: 8, 12, 16, 22, 32 or 48 (other values round down)"
+    range 8 48
+    default 48
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_LETTER_SPACE
+    int "Idle clock extra pixels between characters (negative = tighter)"
+    range -16 32
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_ROTATION
+    int "Idle clock rotation in degrees clockwise: 0, 90, 180 or 270"
+    range 0 270
+    default 0
+
+# ---- &nclk hold-to-repeat ----
+config NICE_OLED_WIDGET_CLOCK_REPEAT_DELAY_MS
+    int "Hold time before an &nclk hour/minute key starts repeating (ms)"
+    default 400
+
+config NICE_OLED_WIDGET_CLOCK_REPEAT_RATE_MS
+    int "Time between repeats while the key is held (ms)"
+    default 100
+
+endif # NICE_OLED_WIDGET_CLOCK
+
+##}}}
+
 ### NICE OLED WIDGET HID INDICATORS {{{
 config NICE_OLED_WIDGET_HID_INDICATORS
     bool "Enable HID indicators"

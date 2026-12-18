@@ -3,3 +3,14 @@
  *
  * SPDX-License-Identifier: MIT
  */
+
+ /* &nclk <0..4>: hour+, hour-, minute+, minute-, zero seconds. */
+ 
+/ {
+    behaviors {
+        nclk: nice_clock {
+            compatible = "zmk,behavior-nice-clock";
+            #binding-cells = <1>;
+        };
+    };
+};

@@ -28,10 +28,25 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include "profile.h"
 #include "screen.h"
 
+#if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK)
+#include "clock.h"
+#include "clock_draw.h"
+#endif
+
 #ifdef CONFIG_NICE_OLED_WIDGET_RAW_HID
 #include <lvgl.h>
 #include <raw_hid/hid.h>
 #endif
+
+#if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK)
+    // Idle phase: only the clock. No rotate step, the clock is drawn in screen coordinates.
+    if (nice_clock_mode() != NICE_CLOCK_ACTIVE) {
+        lv_canvas_fill_bg(canvas, LVGL_BACKGROUND, LV_OPA_COVER);
+        nice_clock_draw(canvas, true);
+        return;
+    }
+#endif
+
 
 #if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_MODIFIERS_INDICATORS_FIXED)
 #include <zmk/events/keycode_state_changed.h>
@@ -892,7 +907,22 @@ static void draw_canvas(lv_obj_t *widget, lv_color_t cbuf[], const struct status
 
     // Rotate for horizontal display
     rotate_canvas(canvas, cbuf);
+
+#if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK) && IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK_SHOW_ACTIVE)
+    // After the rotation, so X/Y are physical screen coordinates
+    nice_clock_draw(canvas, false);
+#endif
 }
+
+#if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK)
+    // Called once a minute, after every &nclk step and on idle/active changes (display work queue).
+static void clock_tick_cb(void) {
+    struct zmk_widget_screen *w;
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, w, node) {
+        draw_canvas(w->obj, w->cbuf, &w->state);
+    }
+}
+#endif
 
 /**
  * Battery status
@@ -1119,8 +1149,10 @@ int zmk_widget_screen_init(struct zmk_widget_screen *widget, lv_obj_t *parent) {
 
     sys_slist_append(&widgets, &widget->node);
 
+#if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK)
+    nice_clock_start(clock_tick_cb);
+#endif
     widget_battery_status_init();
-
 #if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_LAYER)
     widget_layer_status_init();
 #endif
