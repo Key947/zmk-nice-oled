@@ -1,6 +1,10 @@
 #include "battery.h"
 #include <fonts.h>
 #include <zephyr/kernel.h>
+#include "nice_fonts.h"
+
+#define BATTERY_FONT_SIZE CONFIG_NICE_OLED_WIDGET_BATTERY_FONT_SIZE
+NICE_FONT_DECLARE(num, BATTERY_FONT_SIZE); /* digits, ':' and '%' only */
 
 LV_IMG_DECLARE(bolt);
 
@@ -60,39 +64,61 @@ void animation_smart_battery_off(lv_obj_t *canvas) {
 }
 #endif
 
+/* Text box width: the rest of the canvas (the text is left aligned, so this only avoids early wrapping). */
+static int text_box_w(lv_obj_t *canvas, int x, int epaper_w) {
+#if IS_ENABLED(CONFIG_NICE_EPAPER_ON)
+    return epaper_w;
+#else
+    int w = lv_canvas_get_img(canvas)->header.w - x;
+    return w > 1 ? w : epaper_w;
+#endif
+}
+
+static void init_battery_dsc(lv_draw_label_dsc_t *dsc) {
+#if IS_ENABLED(CONFIG_NICE_EPAPER_ON)
+    init_label_dsc(dsc, LVGL_FOREGROUND, NICE_FONT(num, BATTERY_FONT_SIZE), LV_TEXT_ALIGN_RIGHT);
+#else
+    init_label_dsc(dsc, LVGL_FOREGROUND, NICE_FONT(num, BATTERY_FONT_SIZE), LV_TEXT_ALIGN_LEFT);
+#endif // CONFIG_NICE_EPAPER_ON
+    dsc->letter_space = CONFIG_NICE_OLED_WIDGET_BATTERY_LETTER_SPACE;
+}
+
 static void draw_level(lv_obj_t *canvas, const struct status_state *state) {
     lv_draw_label_dsc_t label_right_dsc;
-#if IS_ENABLED(CONFIG_NICE_EPAPER_ON)
-    init_label_dsc(&label_right_dsc, LVGL_FOREGROUND, &pixel_operator_mono_16, LV_TEXT_ALIGN_RIGHT);
-#else
-    init_label_dsc(&label_right_dsc, LVGL_FOREGROUND, &pixel_operator_mono_16, LV_TEXT_ALIGN_LEFT);
-#endif // CONFIG_NICE_EPAPER_ON
+    init_battery_dsc(&label_right_dsc);
 
     char text[10] = {};
 
     sprintf(text, "%i%%", state->battery);
     // x, y, width, dsc, text
-    lv_canvas_draw_text(canvas, CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_X, CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_Y, 42, &label_right_dsc, text);
+    lv_canvas_draw_text(canvas, CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_X,
+                        CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_Y,
+                        text_box_w(canvas, CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_X, 42),
+                        &label_right_dsc, text);
 }
 
 static void draw_charging_level(lv_obj_t *canvas, const struct status_state *state) {
     lv_draw_img_dsc_t img_dsc;
     lv_draw_img_dsc_init(&img_dsc);
     lv_draw_label_dsc_t label_right_dsc;
-#if IS_ENABLED(CONFIG_NICE_EPAPER_ON)
-    init_label_dsc(&label_right_dsc, LVGL_FOREGROUND, &pixel_operator_mono_16, LV_TEXT_ALIGN_RIGHT);
-#else
-    init_label_dsc(&label_right_dsc, LVGL_FOREGROUND, &pixel_operator_mono_16, LV_TEXT_ALIGN_LEFT);
-#endif // CONFIG_NICE_EPAPER_ON
+    init_battery_dsc(&label_right_dsc);
 
     char text[10] = {};
 
     sprintf(text, "%i", state->battery);
-    lv_canvas_draw_text(canvas, CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_X, CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_Y, 35, &label_right_dsc, text);
+    lv_canvas_draw_text(canvas, CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_X,
+                        CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_Y,
+                        text_box_w(canvas, CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_X, 35),
+                        &label_right_dsc, text);
 #if IS_ENABLED(CONFIG_NICE_EPAPER_ON)
     lv_canvas_draw_img(canvas, CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_X + 36, CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_Y + 2, &bolt, &img_dsc);
 #else
-    lv_canvas_draw_img(canvas, CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_X + 25, CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_Y, &bolt, &img_dsc);
+    /* The bolt follows the digits, whatever the font size and letter spacing are. */
+    lv_point_t sz;
+    lv_txt_get_size(&sz, text, NICE_FONT(num, BATTERY_FONT_SIZE), label_right_dsc.letter_space, 0,
+                    LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    int bolt_y = CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_Y + (sz.y - (int)bolt.header.h) / 2;
+    lv_canvas_draw_img(canvas, CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_X + sz.x + 2, bolt_y, &bolt, &img_dsc);
 #endif // CONFIG_NICE_EPAPER_ON
 }
 

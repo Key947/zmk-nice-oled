@@ -48,3 +48,11 @@ void nice_clock_zero_seconds(void);
 
 /* Ask the display work queue to redraw now (and re-align the next tick). */
 void nice_clock_request_redraw(void);
+
+/*
+ * Write the current time to flash (only with CONFIG_NICE_OLED_WIDGET_CLOCK_PERSIST).
+ * It is restored at the next boot, so the clock comes back at the time of the last save
+ * (it does not know how long the keyboard was off). Bound to `&nclk 5`; flash is written
+ * only when you ask for it, or CLOCK_AUTOSAVE_MS after the last adjustment if you set that.
+ */
+void nice_clock_save(void);

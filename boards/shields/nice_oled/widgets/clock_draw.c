@@ -7,15 +7,17 @@
 #include "clock_draw.h"
 #include "util.h"
 
-LV_FONT_DECLARE(pixel_operator_mono_8);
-LV_FONT_DECLARE(pixel_operator_mono_12);
-LV_FONT_DECLARE(pixel_operator_mono_16);
-LV_FONT_DECLARE(pixel_operator_mono_22);
-LV_FONT_DECLARE(pixel_operator_mono_32); /* digits and ':' only */
-LV_FONT_DECLARE(pixel_operator_mono_48); /* digits and ':' only */
+#include <zephyr/logging/log.h>
+#include "nice_fonts.h"
+
+LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
+
+/* Any size works: each size is its own generated font and only these two get compiled in. */
+NICE_FONT_DECLARE(num, CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_FONT);
+NICE_FONT_DECLARE(num, CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_FONT);
 
 struct clock_style {
-    int font_px;
+    const lv_font_t *font;
     int spacing;
     int rotation; /* 0, 90, 180, 270 (clockwise) */
     bool center;
@@ -24,7 +26,7 @@ struct clock_style {
 };
 
 static const struct clock_style active_style = {
-    .font_px = CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_FONT,
+    .font = NICE_FONT(num, CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_FONT),
     .spacing = CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_LETTER_SPACE,
     .rotation = CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_ROTATION,
     .center = false,
@@ -33,32 +35,13 @@ static const struct clock_style active_style = {
 };
 
 static const struct clock_style idle_style = {
-    .font_px = CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_FONT,
+    .font = NICE_FONT(num, CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_FONT),
     .spacing = CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_LETTER_SPACE,
     .rotation = CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_ROTATION,
     .center = IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_CENTER),
     .x = CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_X,
     .y = CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_Y,
 };
-
-static const lv_font_t *pick_font(int px) {
-    if (px >= 48) {
-        return &pixel_operator_mono_48;
-    }
-    if (px >= 32) {
-        return &pixel_operator_mono_32;
-    }
-    if (px >= 22) {
-        return &pixel_operator_mono_22;
-    }
-    if (px >= 16) {
-        return &pixel_operator_mono_16;
-    }
-    if (px >= 12) {
-        return &pixel_operator_mono_12;
-    }
-    return &pixel_operator_mono_8;
-}
 
 /* Geometry of the visible digits, relative to the text origin used by LVGL. */
 struct ink {
@@ -185,7 +168,7 @@ void nice_clock_draw(lv_obj_t *canvas, bool idle_phase) {
     nice_clock_get(&t);
     snprintf(txt, sizeof(txt), "%u:%02u", t.hour, t.minute);
 
-    const lv_font_t *f = pick_font(s->font_px);
+    const lv_font_t *f = s->font;
     struct ink k;
     measure(f, txt, s->spacing, &k);
 
@@ -202,6 +185,15 @@ void nice_clock_draw(lv_obj_t *canvas, bool idle_phase) {
 
     int x0 = s->x;
     int y0 = s->y;
+
+    /* Say so in the log (once per phase) when the digits cannot fit the panel. */
+    static bool warned[2];
+    if ((rw > disp_w || rh > disp_h) && !warned[idle_phase]) {
+        warned[idle_phase] = true;
+        LOG_WRN("nice clock (%s): digits are %dx%d px but the panel is %dx%d - lower the size or spacing",
+                idle_phase ? "idle" : "active", rw, rh, disp_w, disp_h);
+    }
+
     if (s->center) {
         x0 += (disp_w - rw) / 2;
         y0 += (disp_h - rh) / 2;

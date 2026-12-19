@@ -3,6 +3,9 @@
 #include <zephyr/drivers/display.h>
 #include <zephyr/logging/log.h>
 #include <lvgl.h>
+#if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK_PERSIST)
+#include <zephyr/settings/settings.h>
+#endif
 
 #include <zmk/display.h>
 #include <zmk/event_manager.h>
@@ -40,6 +43,9 @@ static struct k_work_delayable tick_work;
 static struct k_work_delayable idle_show_work;
 static struct k_work_delayable idle_end_work;
 static bool started;
+#if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK_PERSIST)
+static struct k_work_delayable save_work;
+#endif
 
 static int32_t seconds_of_day(void) {
     int64_t up_s = k_uptime_get() / 1000;
@@ -154,12 +160,66 @@ static int clock_activity_listener(const zmk_event_t *eh) {
 ZMK_LISTENER(nice_clock, clock_activity_listener);
 ZMK_SUBSCRIPTION(nice_clock, zmk_activity_state_changed);
 
+
+#if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK_PERSIST)
+/*
+ * Saved value: the time of day (seconds, int32) at the moment of the save. Restored at
+ * boot as "now". No RTC, so the keyboard cannot know how long it was off.
+ * The flash is written from the system work queue, never from the key handler.
+ */
+static void save_handler(struct k_work *work) {
+    int32_t s = seconds_of_day();
+    int err = settings_save_one("nice_oled/clock/time", &s, sizeof(s));
+    if (err) {
+        LOG_ERR("nice clock: saving failed (%d)", err);
+    } else {
+        LOG_INF("nice clock: saved %02d:%02d", s / 3600, (s % 3600) / 60);
+    }
+}
+
+static int clock_settings_set(const char *name, size_t len, settings_read_cb read_cb,
+                              void *cb_arg) {
+    if (settings_name_steq(name, "time", NULL) && len == sizeof(int32_t)) {
+        int32_t s;
+        if (read_cb(cb_arg, &s, sizeof(s)) == sizeof(s) && s >= 0 && s < DAY_S) {
+            set_offset((int64_t)s - (k_uptime_get() / 1000));
+            nice_clock_request_redraw();
+            LOG_INF("nice clock: restored %02d:%02d", s / 3600, (s % 3600) / 60);
+        }
+        return 0;
+    }
+    return -ENOENT;
+}
+
+SETTINGS_STATIC_HANDLER_DEFINE(nice_clock, "nice_oled/clock", NULL, clock_settings_set, NULL,
+                               NULL);
+
+static void autosave_after_change(void) {
+    if (CONFIG_NICE_OLED_WIDGET_CLOCK_AUTOSAVE_MS > 0 && started) {
+        k_work_reschedule(&save_work, K_MSEC(CONFIG_NICE_OLED_WIDGET_CLOCK_AUTOSAVE_MS));
+    }
+}
+
+void nice_clock_save(void) {
+    if (started) {
+        k_work_reschedule(&save_work, K_NO_WAIT);
+    }
+}
+#else
+static void autosave_after_change(void) {}
+
+void nice_clock_save(void) { LOG_WRN("nice clock: set CONFIG_NICE_OLED_WIDGET_CLOCK_PERSIST=y to save"); }
+#endif /* CLOCK_PERSIST */
+
 void nice_clock_start(nice_clock_redraw_cb_t cb) {
     redraw_cb = cb;
     if (!started) {
         k_work_init_delayable(&tick_work, tick_handler);
         k_work_init_delayable(&idle_show_work, idle_show_handler);
         k_work_init_delayable(&idle_end_work, idle_end_handler);
+#if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK_PERSIST)
+        k_work_init_delayable(&save_work, save_handler);
+#endif
         started = true;
     }
     schedule_next_minute();
@@ -177,10 +237,12 @@ void nice_clock_get(struct nice_clock_time *t) {
 
 void nice_clock_adjust_minutes(int delta) {
     set_offset((int64_t)atomic_get(&offset_s) + (int64_t)delta * 60);
+    autosave_after_change();
 }
 
 void nice_clock_zero_seconds(void) {
     set_offset((int64_t)atomic_get(&offset_s) - (seconds_of_day() % 60));
+    autosave_after_change();
 }
 
 void nice_clock_request_redraw(void) {

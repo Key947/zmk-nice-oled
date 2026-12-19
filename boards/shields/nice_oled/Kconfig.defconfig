@@ -270,6 +270,51 @@ endif
 
 ##}}}
 
+### NICE OLED FONT (Zen Maru Gothic) {{{
+# One font family for battery %, layer name and the clock. Only the weight and
+# the sizes selected below are compiled into the firmware.
+choice NICE_OLED_FONT_WEIGHT
+    prompt "Font weight for battery, layer name and clock"
+    default NICE_OLED_FONT_WEIGHT_MEDIUM
+
+config NICE_OLED_FONT_WEIGHT_LIGHT
+    bool "Light"
+
+config NICE_OLED_FONT_WEIGHT_REGULAR
+    bool "Regular"
+
+config NICE_OLED_FONT_WEIGHT_MEDIUM
+    bool "Medium"
+
+config NICE_OLED_FONT_WEIGHT_BOLD
+    bool "Bold"
+
+config NICE_OLED_FONT_WEIGHT_BLACK
+    bool "Black"
+
+endchoice
+
+config NICE_OLED_WIDGET_BATTERY_FONT_SIZE
+    int "Battery percentage font size in px (8-32)"
+    range 8 32
+    default 16
+
+config NICE_OLED_WIDGET_BATTERY_LETTER_SPACE
+    int "Battery percentage extra pixels between characters (negative = tighter)"
+    range -16 32
+    default 0
+
+config NICE_OLED_WIDGET_LAYER_FONT_SIZE
+    int "Layer name font size in px (8-32)"
+    range 8 32
+    default 16
+
+config NICE_OLED_WIDGET_LAYER_LETTER_SPACE
+    int "Layer name extra pixels between characters (negative = tighter)"
+    range -16 32
+    default 0
+##}}}
+
 ### NICE OLED WIDGET CLOCK (standalone, no host / Raw HID needed) {{{
 config NICE_OLED_WIDGET_CLOCK
     bool "Standalone clock widget (counts from boot, set with the &nclk behavior)"
@@ -301,9 +346,9 @@ config NICE_OLED_WIDGET_CLOCK_ACTIVE_Y
     default 0
 
 config NICE_OLED_WIDGET_CLOCK_ACTIVE_FONT
-    int "Clock size: 8, 12, 16, 22, 32 or 48 (other values round down)"
-    range 8 48
-    default 22
+    int "Clock font size in px while typing (8-32, any value)"
+    range 8 32
+    default 16
 
 config NICE_OLED_WIDGET_CLOCK_ACTIVE_LETTER_SPACE
     int "Extra pixels between characters (negative = tighter)"
@@ -334,9 +379,9 @@ config NICE_OLED_WIDGET_CLOCK_IDLE_Y
     default 0
 
 config NICE_OLED_WIDGET_CLOCK_IDLE_FONT
-    int "Idle clock size: 8, 12, 16, 22, 32 or 48 (other values round down)"
-    range 8 48
-    default 48
+    int "Idle clock font size in px (20-48, any value)"
+    range 20 48
+    default 36
 
 config NICE_OLED_WIDGET_CLOCK_IDLE_LETTER_SPACE
     int "Idle clock extra pixels between characters (negative = tighter)"
@@ -346,6 +391,18 @@ config NICE_OLED_WIDGET_CLOCK_IDLE_LETTER_SPACE
 config NICE_OLED_WIDGET_CLOCK_IDLE_ROTATION
     int "Idle clock rotation in degrees clockwise: 0, 90, 180 or 270"
     range 0 270
+    default 0
+
+# ---- keep the time across power-offs (no RTC: restores the time of the last save) ----
+config NICE_OLED_WIDGET_CLOCK_PERSIST
+    bool "Save the clock to flash with &nclk 5 and restore it at boot"
+    select SETTINGS
+    default n
+
+config NICE_OLED_WIDGET_CLOCK_AUTOSAVE_MS
+    int "Also save automatically this many ms after the last hour/minute change (0 = only &nclk 5)"
+    depends on NICE_OLED_WIDGET_CLOCK_PERSIST
+    range 0 600000
     default 0
 
 # ---- &nclk hold-to-repeat ----

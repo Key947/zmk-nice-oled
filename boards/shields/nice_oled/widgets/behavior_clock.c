@@ -16,6 +16,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
  *   0 = hour +1      1 = hour -1
  *   2 = minute +1    3 = minute -1
  *   4 = zero the seconds (press it as a reference clock hits :00)
+ *   5 = save the time to flash (needs CONFIG_NICE_OLED_WIDGET_CLOCK_PERSIST=y)
  *
  * Params 0-3 repeat while the key is held: one step on press, then after
  * REPEAT_DELAY_MS one step every REPEAT_RATE_MS. It is all one-shot kernel
@@ -26,6 +27,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #define NCLK_MIN_UP 2
 #define NCLK_MIN_DOWN 3
 #define NCLK_ZERO_SEC 4
+#define NCLK_SAVE 5
 
 static struct k_work_delayable repeat_work;
 static atomic_t held_param = ATOMIC_INIT(-1);
@@ -46,6 +48,9 @@ static int apply(uint32_t param) {
         break;
     case NCLK_ZERO_SEC:
         nice_clock_zero_seconds();
+        break;
+    case NCLK_SAVE:
+        nice_clock_save();
         break;
     default:
         LOG_ERR("nclk: unknown param %u", param);
