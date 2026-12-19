@@ -4,14 +4,14 @@
 #include "nice_fonts.h"
 
 #define LAYER_FONT_SIZE CONFIG_NICE_OLED_WIDGET_LAYER_FONT_SIZE
-NICE_FONT_DECLARE(txt, LAYER_FONT_SIZE); /* printable ASCII */
+NICE_FONT_DECLARE(NICE_FONT_W_LAYER, txt, LAYER_FONT_SIZE); /* printable ASCII */
 
 void draw_layer_status(lv_obj_t *canvas, const struct status_state *state) {
     lv_draw_label_dsc_t label_dsc;
 #if IS_ENABLED(CONFIG_NICE_EPAPER_ON)
-    init_label_dsc(&label_dsc, LVGL_FOREGROUND, NICE_FONT(txt, LAYER_FONT_SIZE), LV_TEXT_ALIGN_CENTER);
+    init_label_dsc(&label_dsc, LVGL_FOREGROUND, NICE_FONT(NICE_FONT_W_LAYER, txt, LAYER_FONT_SIZE), LV_TEXT_ALIGN_CENTER);
 #else
-    init_label_dsc(&label_dsc, LVGL_FOREGROUND, NICE_FONT(txt, LAYER_FONT_SIZE), LV_TEXT_ALIGN_LEFT);
+    init_label_dsc(&label_dsc, LVGL_FOREGROUND, NICE_FONT(NICE_FONT_W_LAYER, txt, LAYER_FONT_SIZE), LV_TEXT_ALIGN_LEFT);
 #endif // CONFIG_NICE_EPAPER_ON
     label_dsc.letter_space = CONFIG_NICE_OLED_WIDGET_LAYER_LETTER_SPACE;
 

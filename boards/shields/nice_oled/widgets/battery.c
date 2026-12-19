@@ -4,7 +4,7 @@
 #include "nice_fonts.h"
 
 #define BATTERY_FONT_SIZE CONFIG_NICE_OLED_WIDGET_BATTERY_FONT_SIZE
-NICE_FONT_DECLARE(num, BATTERY_FONT_SIZE); /* digits, ':' and '%' only */
+NICE_FONT_DECLARE(NICE_FONT_W_BATTERY, num, BATTERY_FONT_SIZE); /* digits, ':' and '%' only */
 
 LV_IMG_DECLARE(bolt);
 
@@ -76,9 +76,9 @@ static int text_box_w(lv_obj_t *canvas, int x, int epaper_w) {
 
 static void init_battery_dsc(lv_draw_label_dsc_t *dsc) {
 #if IS_ENABLED(CONFIG_NICE_EPAPER_ON)
-    init_label_dsc(dsc, LVGL_FOREGROUND, NICE_FONT(num, BATTERY_FONT_SIZE), LV_TEXT_ALIGN_RIGHT);
+    init_label_dsc(dsc, LVGL_FOREGROUND, NICE_FONT(NICE_FONT_W_BATTERY, num, BATTERY_FONT_SIZE), LV_TEXT_ALIGN_RIGHT);
 #else
-    init_label_dsc(dsc, LVGL_FOREGROUND, NICE_FONT(num, BATTERY_FONT_SIZE), LV_TEXT_ALIGN_LEFT);
+    init_label_dsc(dsc, LVGL_FOREGROUND, NICE_FONT(NICE_FONT_W_BATTERY, num, BATTERY_FONT_SIZE), LV_TEXT_ALIGN_LEFT);
 #endif // CONFIG_NICE_EPAPER_ON
     dsc->letter_space = CONFIG_NICE_OLED_WIDGET_BATTERY_LETTER_SPACE;
 }
@@ -115,7 +115,7 @@ static void draw_charging_level(lv_obj_t *canvas, const struct status_state *sta
 #else
     /* The bolt follows the digits, whatever the font size and letter spacing are. */
     lv_point_t sz;
-    lv_txt_get_size(&sz, text, NICE_FONT(num, BATTERY_FONT_SIZE), label_right_dsc.letter_space, 0,
+    lv_txt_get_size(&sz, text, NICE_FONT(NICE_FONT_W_BATTERY, num, BATTERY_FONT_SIZE), label_right_dsc.letter_space, 0,
                     LV_COORD_MAX, LV_TEXT_FLAG_NONE);
     int bolt_y = CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_Y + (sz.y - (int)bolt.header.h) / 2;
     lv_canvas_draw_img(canvas, CONFIG_NICE_OLED_WIDGET_BATTERY_CUSTOM_X + sz.x + 2, bolt_y, &bolt, &img_dsc);

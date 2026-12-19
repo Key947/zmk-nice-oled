@@ -294,6 +294,81 @@ config NICE_OLED_FONT_WEIGHT_BLACK
 
 endchoice
 
+# Weight for the battery percentage. GLOBAL = use NICE_OLED_FONT_WEIGHT above.
+choice NICE_OLED_WIDGET_BATTERY_FONT_WEIGHT
+    prompt "Font weight for the battery percentage"
+    default NICE_OLED_WIDGET_BATTERY_FONT_WEIGHT_GLOBAL
+
+config NICE_OLED_WIDGET_BATTERY_FONT_WEIGHT_GLOBAL
+    bool "Same as NICE_OLED_FONT_WEIGHT"
+
+config NICE_OLED_WIDGET_BATTERY_FONT_WEIGHT_LIGHT
+    bool "Light"
+
+config NICE_OLED_WIDGET_BATTERY_FONT_WEIGHT_REGULAR
+    bool "Regular"
+
+config NICE_OLED_WIDGET_BATTERY_FONT_WEIGHT_MEDIUM
+    bool "Medium"
+
+config NICE_OLED_WIDGET_BATTERY_FONT_WEIGHT_BOLD
+    bool "Bold"
+
+config NICE_OLED_WIDGET_BATTERY_FONT_WEIGHT_BLACK
+    bool "Black"
+
+endchoice
+
+# Weight for the layer name. GLOBAL = use NICE_OLED_FONT_WEIGHT above.
+choice NICE_OLED_WIDGET_LAYER_FONT_WEIGHT
+    prompt "Font weight for the layer name"
+    default NICE_OLED_WIDGET_LAYER_FONT_WEIGHT_GLOBAL
+
+config NICE_OLED_WIDGET_LAYER_FONT_WEIGHT_GLOBAL
+    bool "Same as NICE_OLED_FONT_WEIGHT"
+
+config NICE_OLED_WIDGET_LAYER_FONT_WEIGHT_LIGHT
+    bool "Light"
+
+config NICE_OLED_WIDGET_LAYER_FONT_WEIGHT_REGULAR
+    bool "Regular"
+
+config NICE_OLED_WIDGET_LAYER_FONT_WEIGHT_MEDIUM
+    bool "Medium"
+
+config NICE_OLED_WIDGET_LAYER_FONT_WEIGHT_BOLD
+    bool "Bold"
+
+config NICE_OLED_WIDGET_LAYER_FONT_WEIGHT_BLACK
+    bool "Black"
+
+endchoice
+
+# Weight for the clock (typing and idle). GLOBAL = use NICE_OLED_FONT_WEIGHT above.
+choice NICE_OLED_WIDGET_CLOCK_FONT_WEIGHT
+    prompt "Font weight for the clock (typing and idle)"
+    default NICE_OLED_WIDGET_CLOCK_FONT_WEIGHT_GLOBAL
+
+config NICE_OLED_WIDGET_CLOCK_FONT_WEIGHT_GLOBAL
+    bool "Same as NICE_OLED_FONT_WEIGHT"
+
+config NICE_OLED_WIDGET_CLOCK_FONT_WEIGHT_LIGHT
+    bool "Light"
+
+config NICE_OLED_WIDGET_CLOCK_FONT_WEIGHT_REGULAR
+    bool "Regular"
+
+config NICE_OLED_WIDGET_CLOCK_FONT_WEIGHT_MEDIUM
+    bool "Medium"
+
+config NICE_OLED_WIDGET_CLOCK_FONT_WEIGHT_BOLD
+    bool "Bold"
+
+config NICE_OLED_WIDGET_CLOCK_FONT_WEIGHT_BLACK
+    bool "Black"
+
+endchoice
+
 config NICE_OLED_WIDGET_BATTERY_FONT_SIZE
     int "Battery percentage font size in px (8-32)"
     range 8 32

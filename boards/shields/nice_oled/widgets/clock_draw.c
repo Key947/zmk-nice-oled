@@ -13,8 +13,8 @@
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 /* Any size works: each size is its own generated font and only these two get compiled in. */
-NICE_FONT_DECLARE(num, CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_FONT);
-NICE_FONT_DECLARE(num, CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_FONT);
+NICE_FONT_DECLARE(NICE_FONT_W_CLOCK, num, CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_FONT);
+NICE_FONT_DECLARE(NICE_FONT_W_CLOCK, num, CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_FONT);
 
 struct clock_style {
     const lv_font_t *font;
@@ -26,7 +26,7 @@ struct clock_style {
 };
 
 static const struct clock_style active_style = {
-    .font = NICE_FONT(num, CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_FONT),
+    .font = NICE_FONT(NICE_FONT_W_CLOCK, num, CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_FONT),
     .spacing = CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_LETTER_SPACE,
     .rotation = CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_ROTATION,
     .center = false,
@@ -35,7 +35,7 @@ static const struct clock_style active_style = {
 };
 
 static const struct clock_style idle_style = {
-    .font = NICE_FONT(num, CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_FONT),
+    .font = NICE_FONT(NICE_FONT_W_CLOCK, num, CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_FONT),
     .spacing = CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_LETTER_SPACE,
     .rotation = CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_ROTATION,
     .center = IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_CENTER),
