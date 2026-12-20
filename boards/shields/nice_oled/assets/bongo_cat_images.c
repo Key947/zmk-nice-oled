@@ -104,10 +104,12 @@ static const LV_ATTRIBUTE_MEM_ALIGN LV_ATTRIBUTE_IMG_BONGO_CAT_DOUBLE_TAP1_03 ui
 static const LV_ATTRIBUTE_MEM_ALIGN LV_ATTRIBUTE_IMG_BONGO_CAT_DOUBLE_TAP1_04 uint8_t bongo_cat_double_tap1_04_map[] = {
 #if CONFIG_NICE_OLED_WIDGET_INVERTED
   /*Palette: Idx 0: Black (#if), Idx 1: White (#if)*/
-  0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff,
+  0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0xff,
+
 #else
   /*Palette: Idx 0: White (#else), Idx 1: Black (#else)*/
-  0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0xff,
+  0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff,
+
 #endif
 
   /*Pixel data (1 bit per pixel, 0=palette idx 0, 1=palette idx 1)*/
@@ -213,10 +215,11 @@ static const LV_ATTRIBUTE_MEM_ALIGN LV_ATTRIBUTE_IMG_BONGO_CAT_DOUBLE_TAP1_06 ui
 static const LV_ATTRIBUTE_MEM_ALIGN LV_ATTRIBUTE_IMG_BONGO_CAT_DOUBLE_TAP2_01 uint8_t bongo_cat_double_tap2_01_map[] = {
 #if CONFIG_NICE_OLED_WIDGET_INVERTED
   /*Palette: Idx 0: Black (#if), Idx 1: White (#if)*/
-  0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff,
+  0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0xff,
 #else
   /*Palette: Idx 0: White (#else), Idx 1: Black (#else)*/
-  0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0xff,
+  0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff,
+
 #endif
 
   /*Pixel data (1 bit per pixel, 0=palette idx 0, 1=palette idx 1)*/
