@@ -16,10 +16,26 @@
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #define DAY_S 86400
-#define START_S                                                                                    \
-    ((CONFIG_NICE_OLED_WIDGET_CLOCK_START_HOUR * 3600 +                                            \
-      CONFIG_NICE_OLED_WIDGET_CLOCK_START_MINUTE * 60) %                                           \
-     DAY_S)
+#define DAY_MS (DAY_S * 1000)
+#define START_MS                                                                                   \
+    (((CONFIG_NICE_OLED_WIDGET_CLOCK_START_HOUR * 3600 +                                           \
+       CONFIG_NICE_OLED_WIDGET_CLOCK_START_MINUTE * 60) %                                          \
+      DAY_S) *                                                                                     \
+     1000)
+
+/* Colon blink: lit for COLON_ON_MS at the start of each (clock) second, dark for the rest. */
+#define COLON_ON_MS CONFIG_NICE_OLED_WIDGET_CLOCK_COLON_ON_MS
+#define BLINK_MARGIN_MS 10 /* wake just after a boundary, never just before it */
+#define BLINK_ACTIVE                                                                               \
+    (IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK_SHOW_ACTIVE) &&                                      \
+     IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_COLON_BLINK) &&                               \
+     IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_COLON_ENABLE) && COLON_ON_MS < 1000)
+#define BLINK_IDLE                                                                                 \
+    (IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_COLON_BLINK) &&                                 \
+     IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_COLON_ENABLE) && COLON_ON_MS < 1000)
+/* The cheap colon-only repaint cannot restore what was behind a colon that has no black box. */
+#define PARTIAL_OK_ACTIVE (CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_COLON_BG_PAD >= 0)
+#define PARTIAL_OK_IDLE (CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_COLON_BG_PAD >= 0)
 
 #define IDLE_EXTRA_MS CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_EXTRA_MS
 
@@ -33,12 +49,15 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 static const struct device *const disp_dev = DEVICE_DT_GET(DT_CHOSEN(zephyr_display));
 
-/* Seconds added to uptime to get the time of day, always kept in [0, DAY_S). */
-static atomic_t offset_s = ATOMIC_INIT(START_S);
+/* Milliseconds added to uptime to get the time of day, always kept in [0, DAY_MS). */
+static atomic_t offset_ms = ATOMIC_INIT(START_MS);
+static atomic_t force_full = ATOMIC_INIT(1);
 static atomic_t mode = ATOMIC_INIT(NICE_CLOCK_ACTIVE);
 static atomic_t blanked_by_clock = ATOMIC_INIT(0);
-
 static nice_clock_redraw_cb_t redraw_cb;
+static nice_clock_redraw_cb_t blink_cb;
+static int last_minute = -1;
+static int last_visible = -1;
 static struct k_work_delayable tick_work;
 static struct k_work_delayable idle_show_work;
 static struct k_work_delayable idle_end_work;
@@ -47,27 +66,43 @@ static bool started;
 static struct k_work_delayable save_work;
 #endif
 
-static int32_t seconds_of_day(void) {
-    int64_t up_s = k_uptime_get() / 1000;
-    return (int32_t)((up_s + (int64_t)atomic_get(&offset_s)) % DAY_S);
+static int64_t wall_ms(void) {
+    return (k_uptime_get() + (int64_t)atomic_get(&offset_ms)) % DAY_MS;
 }
 
-static void set_offset(int64_t value) {
-    int32_t v = (int32_t)(value % DAY_S);
+static int32_t seconds_of_day(void) { return (int32_t)(wall_ms() / 1000); }
+
+static void set_offset_ms(int64_t value) {
+    int64_t v = value % DAY_MS;
     if (v < 0) {
-        v += DAY_S;
+        v += DAY_MS;
     }
-    atomic_set(&offset_s, v);
+    atomic_set(&offset_ms, (atomic_val_t)v);
 }
 
-/* Re-arm the tick so it fires right after the next minute boundary. */
-static void schedule_next_minute(void) {
-    int64_t ms = k_uptime_get() + (int64_t)atomic_get(&offset_s) * 1000;
-    int32_t into_minute = (int32_t)(ms % 60000);
+static bool blink_for(bool idle_phase) { return idle_phase ? BLINK_IDLE : BLINK_ACTIVE; }
 
-    /* +50 ms so we wake just after the boundary, never just before it. */
-    k_work_reschedule_for_queue(zmk_display_work_q(), &tick_work,
-                                K_MSEC(60000 - into_minute + 50));
+bool nice_clock_colon_visible(bool idle_phase) {
+    if (!blink_for(idle_phase)) {
+        return true;
+    }
+    return (wall_ms() % 1000) < COLON_ON_MS;
+}
+
+/* Re-arm the tick for the next thing that has to change on screen. */
+static void schedule_next(void) {
+    const bool idle = (atomic_get(&mode) == NICE_CLOCK_IDLE_SHOW);
+    const int64_t w = wall_ms();
+    int64_t wait;
+
+    if (!blink_for(idle)) {
+        /* Only the minute changes. +50 ms so we wake just after the boundary. */
+        wait = 60000 - (w % 60000) + 50;
+    } else {
+        const int32_t ph = (int32_t)(w % 1000);
+        wait = (ph < COLON_ON_MS ? COLON_ON_MS - ph : 1000 - ph) + BLINK_MARGIN_MS;
+    }
+    k_work_reschedule_for_queue(zmk_display_work_q(), &tick_work, K_MSEC(wait));
 }
 
 /* LVGL's own refresh timer is stopped by ZMK while idle, so push the frame ourselves. */
@@ -80,6 +115,31 @@ static void redraw_now(bool force_flush) {
     }
 }
 
+/* One frame: a full redraw when the minute changed (or was forced), otherwise just the colon. */
+static void do_frame(bool idle) {
+    const int64_t w = wall_ms();
+    const int minute = (int)((w / 60000) % 1440);
+    const int visible = nice_clock_colon_visible(idle) ? 1 : 0;
+    const bool forced = atomic_set(&force_full, 0) != 0;
+    const bool partial_ok = idle ? PARTIAL_OK_IDLE : PARTIAL_OK_ACTIVE;
+    const bool can_partial = blink_for(idle) && blink_cb != NULL && partial_ok;
+
+    if (forced || minute != last_minute || !blink_for(idle)) {
+        redraw_now(idle);
+    } else if (visible != last_visible) {
+        if (can_partial) {
+            blink_cb();
+            if (idle) {
+                lv_refr_now(NULL);
+            }
+        } else {
+            redraw_now(idle);
+        }
+    }
+    last_minute = minute;
+    last_visible = visible;
+}
+
 static void tick_handler(struct k_work *work) {
     switch ((enum nice_clock_mode)atomic_get(&mode)) {
     case NICE_CLOCK_ACTIVE:
@@ -87,17 +147,16 @@ static void tick_handler(struct k_work *work) {
             /* Only needed when ZMK is not doing the (un)blanking itself. */
             display_blanking_off(disp_dev);
         }
-        redraw_now(false);
+        do_frame(false);
         break;
     case NICE_CLOCK_IDLE_SHOW:
-        redraw_now(true);
+        do_frame(true);
         break;
     case NICE_CLOCK_IDLE_OFF:
     default:
         return; /* display is off: no redraw and no re-arm */
     }
-
-    schedule_next_minute();
+    schedule_next();
 }
 
 static void idle_show_handler(struct k_work *work) {
@@ -105,11 +164,13 @@ static void idle_show_handler(struct k_work *work) {
         return;
     }
 
-    redraw_now(true); /* update the panel RAM while it may still be blanked */
+    atomic_set(&force_full, 1);
+    do_frame(true); /* update the panel RAM while it may still be blanked */
+    lv_refr_now(NULL);
     display_blanking_off(disp_dev);
 
     k_work_reschedule_for_queue(zmk_display_work_q(), &idle_end_work, K_MSEC(IDLE_EXTRA_MS));
-    schedule_next_minute();
+    schedule_next();
 }
 
 static void idle_end_handler(struct k_work *work) {
@@ -132,6 +193,7 @@ static int clock_activity_listener(const zmk_event_t *eh) {
     switch (ev->state) {
     case ZMK_ACTIVITY_ACTIVE:
         atomic_set(&mode, NICE_CLOCK_ACTIVE);
+        atomic_set(&force_full, 1);
         k_work_cancel_delayable(&idle_show_work);
         k_work_cancel_delayable(&idle_end_work);
         k_work_reschedule_for_queue(zmk_display_work_q(), &tick_work, K_NO_WAIT);
@@ -182,7 +244,7 @@ static int clock_settings_set(const char *name, size_t len, settings_read_cb rea
     if (settings_name_steq(name, "time", NULL) && len == sizeof(int32_t)) {
         int32_t s;
         if (read_cb(cb_arg, &s, sizeof(s)) == sizeof(s) && s >= 0 && s < DAY_S) {
-            set_offset((int64_t)s - (k_uptime_get() / 1000));
+            set_offset_ms((int64_t)s * 1000 - k_uptime_get());
             nice_clock_request_redraw();
             LOG_INF("nice clock: restored %02d:%02d", s / 3600, (s % 3600) / 60);
         }
@@ -222,8 +284,10 @@ void nice_clock_start(nice_clock_redraw_cb_t cb) {
 #endif
         started = true;
     }
-    schedule_next_minute();
+    schedule_next();
 }
+
+void nice_clock_set_blink_cb(nice_clock_redraw_cb_t cb) { blink_cb = cb; }
 
 enum nice_clock_mode nice_clock_mode(void) { return (enum nice_clock_mode)atomic_get(&mode); }
 
@@ -236,12 +300,13 @@ void nice_clock_get(struct nice_clock_time *t) {
 }
 
 void nice_clock_adjust_minutes(int delta) {
-    set_offset((int64_t)atomic_get(&offset_s) + (int64_t)delta * 60);
+    set_offset_ms((int64_t)atomic_get(&offset_ms) + (int64_t)delta * 60000);
     autosave_after_change();
 }
 
 void nice_clock_zero_seconds(void) {
-    set_offset((int64_t)atomic_get(&offset_s) - (seconds_of_day() % 60));
+    /* This instant becomes hh:mm:00.000, so the colon blink restarts from it as well. */
+    set_offset_ms((int64_t)atomic_get(&offset_ms) - (wall_ms() % 60000));
     autosave_after_change();
 }
 
@@ -249,5 +314,6 @@ void nice_clock_request_redraw(void) {
     if (!started) {
         return;
     }
+    atomic_set(&force_full, 1);
     k_work_reschedule_for_queue(zmk_display_work_q(), &tick_work, K_NO_WAIT);
 }

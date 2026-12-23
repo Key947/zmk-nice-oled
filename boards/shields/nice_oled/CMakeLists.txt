@@ -98,7 +98,11 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_NICE_OLED_WIDGET_STATUS)
 
       if(CONFIG_NICE_OLED_WIDGET_CLOCK)
         nice_font_weight(nice_cw CLOCK)
-        list(APPEND nice_font_files num_${nice_cw}_${CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_FONT} num_${nice_cw}_${CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_FONT})
+        list(APPEND nice_font_files
+             num_${nice_cw}_${CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_DIGITS_FONT}
+             num_${nice_cw}_${CONFIG_NICE_OLED_WIDGET_CLOCK_ACTIVE_COLON_FONT}
+             num_${nice_cw}_${CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_DIGITS_FONT}
+             num_${nice_cw}_${CONFIG_NICE_OLED_WIDGET_CLOCK_IDLE_COLON_FONT})
         zephyr_library_sources(widgets/clock.c)
         zephyr_library_sources(widgets/clock_draw.c)
         zephyr_library_sources(widgets/behavior_clock.c)
@@ -140,7 +144,7 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_NICE_OLED_WIDGET_STATUS)
     foreach(name ${nice_font_files})
       set(f src/fonts/zen/zen_${name}.c)
       if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${f})
-        message(FATAL_ERROR "nice_oled: no font file ${f} (num sizes 8..48, txt sizes 8..32)")
+        message(FATAL_ERROR "nice_oled: no font file ${f} (digit fonts exist for 8-48, 64, 72, 96; layer text fonts for 8-32)")
       endif()
       zephyr_library_sources(${f})
     endforeach()

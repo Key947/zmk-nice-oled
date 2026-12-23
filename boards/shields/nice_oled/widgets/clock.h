@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /*
@@ -56,3 +57,16 @@ void nice_clock_request_redraw(void);
  * only when you ask for it, or CLOCK_AUTOSAVE_MS after the last adjustment if you set that.
  */
 void nice_clock_save(void);
+
+/*
+ * Is the colon lit right now? Always true when blinking is off for that phase. Stateless: it is
+ * computed from the clock, so any redraw (key press, wake-up) agrees with the blink timer.
+ */
+bool nice_clock_colon_visible(bool idle_phase);
+
+/*
+ * Optional. Called once per colon change instead of a full redraw; it should call
+ * nice_clock_draw_colon() on every screen canvas. Without it the colon blinks through full redraws
+ * (works, but redraws every widget twice a second).
+ */
+void nice_clock_set_blink_cb(nice_clock_redraw_cb_t cb);

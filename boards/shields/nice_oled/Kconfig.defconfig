@@ -412,27 +412,93 @@ config NICE_OLED_WIDGET_CLOCK_SHOW_ACTIVE
     bool "Show the clock on the normal screen while typing"
     default y
 
-config NICE_OLED_WIDGET_CLOCK_ACTIVE_X
-    int "Clock X (top-left of the digits, 0 = left edge of the panel)"
-    default 40
-
-config NICE_OLED_WIDGET_CLOCK_ACTIVE_Y
-    int "Clock Y (top-left of the digits, 0 = top edge of the panel)"
-    default 0
-
-config NICE_OLED_WIDGET_CLOCK_ACTIVE_FONT
-    int "Clock font size in px while typing (8-32, any value)"
+# Typing clock: hours "HH" and minutes "MM" share size and letter spacing, the colon has its own size.
+# Every part has: ENABLE, X, Y (top-left corner of the visible part, 0,0 = top-left of the panel),
+# ROTATION (0/90/180/270 clockwise, turns only that part) and BG_PAD
+# (-1 = no black box, 0 = black box exactly behind the part, N = box grown by N px on every side).
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_DIGITS_FONT
+    int "Typing clock: hours and minutes font size in px (8-32)"
     range 8 32
-    default 16
+    default 14
 
-config NICE_OLED_WIDGET_CLOCK_ACTIVE_LETTER_SPACE
-    int "Extra pixels between characters (negative = tighter)"
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_DIGITS_LETTER_SPACE
+    int "Typing clock: extra pixels between the two digits of hours and of minutes (negative = tighter)"
     range -16 32
     default 0
 
-config NICE_OLED_WIDGET_CLOCK_ACTIVE_ROTATION
-    int "Clock rotation in degrees clockwise: 0, 90, 180 or 270"
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_COLON_FONT
+    int "Typing clock: colon font size in px (8-32)"
+    range 8 32
+    default 14
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_COLON_BLINK
+    bool "Typing clock: blink the colon once per second (on for COLON_ON_MS, then off)"
+    default y
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_HOURS_ENABLE
+    bool "Typing clock: show the hours"
+    default y
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_HOURS_X
+    int "Typing clock: hours X"
+    default 40
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_HOURS_Y
+    int "Typing clock: hours Y"
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_HOURS_ROTATION
+    int "Typing clock: hours rotation in degrees clockwise: 0, 90, 180 or 270"
     range 0 270
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_HOURS_BG_PAD
+    int "Typing clock: hours black box margin in px (-1 = none)"
+    range -1 32
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_COLON_ENABLE
+    bool "Typing clock: show the colon"
+    default y
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_COLON_X
+    int "Typing clock: colon X"
+    default 57
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_COLON_Y
+    int "Typing clock: colon Y"
+    default 3
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_COLON_ROTATION
+    int "Typing clock: colon rotation in degrees clockwise: 0, 90, 180 or 270"
+    range 0 270
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_COLON_BG_PAD
+    int "Typing clock: colon black box margin in px (-1 = none)"
+    range -1 32
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_MINUTES_ENABLE
+    bool "Typing clock: show the minutes"
+    default y
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_MINUTES_X
+    int "Typing clock: minutes X"
+    default 62
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_MINUTES_Y
+    int "Typing clock: minutes Y"
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_MINUTES_ROTATION
+    int "Typing clock: minutes rotation in degrees clockwise: 0, 90, 180 or 270"
+    range 0 270
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_ACTIVE_MINUTES_BG_PAD
+    int "Typing clock: minutes black box margin in px (-1 = none)"
+    range -1 32
     default 0
 
 # ---- after ZMK's idle timeout (clock only) ----
@@ -441,32 +507,100 @@ config NICE_OLED_WIDGET_CLOCK_IDLE_EXTRA_MS
     range 0 3600000
     default 60000
 
-config NICE_OLED_WIDGET_CLOCK_IDLE_CENTER
-    bool "Center the idle clock on the panel (X/Y then act as an offset from center)"
-    default y
+# Idle clock: hours "HH" and minutes "MM" share size and letter spacing, the colon has its own size.
+# Every part has: ENABLE, X, Y (top-left corner of the visible part, 0,0 = top-left of the panel),
+# ROTATION (0/90/180/270 clockwise, turns only that part) and BG_PAD
+# (-1 = no black box, 0 = black box exactly behind the part, N = box grown by N px on every side).
+config NICE_OLED_WIDGET_CLOCK_IDLE_DIGITS_FONT
+    int "Idle clock: hours and minutes font size in px (20-96)"
+    range 20 96
+    default 34
 
-config NICE_OLED_WIDGET_CLOCK_IDLE_X
-    int "Idle clock X (offset from center, or absolute if CENTER is off)"
-    default 0
-
-config NICE_OLED_WIDGET_CLOCK_IDLE_Y
-    int "Idle clock Y (offset from center, or absolute if CENTER is off)"
-    default 0
-
-config NICE_OLED_WIDGET_CLOCK_IDLE_FONT
-    int "Idle clock font size in px (20-48, any value)"
-    range 20 48
-    default 36
-
-config NICE_OLED_WIDGET_CLOCK_IDLE_LETTER_SPACE
-    int "Idle clock extra pixels between characters (negative = tighter)"
+config NICE_OLED_WIDGET_CLOCK_IDLE_DIGITS_LETTER_SPACE
+    int "Idle clock: extra pixels between the two digits of hours and of minutes (negative = tighter)"
     range -16 32
     default 0
 
-config NICE_OLED_WIDGET_CLOCK_IDLE_ROTATION
-    int "Idle clock rotation in degrees clockwise: 0, 90, 180 or 270"
+config NICE_OLED_WIDGET_CLOCK_IDLE_COLON_FONT
+    int "Idle clock: colon font size in px (8-96)"
+    range 8 96
+    default 34
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_COLON_BLINK
+    bool "Idle clock: blink the colon once per second (on for COLON_ON_MS, then off)"
+    default y
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_HOURS_ENABLE
+    bool "Idle clock: show the hours"
+    default y
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_HOURS_X
+    int "Idle clock: hours X"
+    default 25
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_HOURS_Y
+    int "Idle clock: hours Y"
+    default 3
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_HOURS_ROTATION
+    int "Idle clock: hours rotation in degrees clockwise: 0, 90, 180 or 270"
     range 0 270
     default 0
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_HOURS_BG_PAD
+    int "Idle clock: hours black box margin in px (-1 = none)"
+    range -1 32
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_COLON_ENABLE
+    bool "Idle clock: show the colon"
+    default y
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_COLON_X
+    int "Idle clock: colon X"
+    default 61
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_COLON_Y
+    int "Idle clock: colon Y"
+    default 11
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_COLON_ROTATION
+    int "Idle clock: colon rotation in degrees clockwise: 0, 90, 180 or 270"
+    range 0 270
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_COLON_BG_PAD
+    int "Idle clock: colon black box margin in px (-1 = none)"
+    range -1 32
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_MINUTES_ENABLE
+    bool "Idle clock: show the minutes"
+    default y
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_MINUTES_X
+    int "Idle clock: minutes X"
+    default 70
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_MINUTES_Y
+    int "Idle clock: minutes Y"
+    default 3
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_MINUTES_ROTATION
+    int "Idle clock: minutes rotation in degrees clockwise: 0, 90, 180 or 270"
+    range 0 270
+    default 0
+
+config NICE_OLED_WIDGET_CLOCK_IDLE_MINUTES_BG_PAD
+    int "Idle clock: minutes black box margin in px (-1 = none)"
+    range -1 32
+    default 0
+
+# ---- colon blink timing (both phases) ----
+config NICE_OLED_WIDGET_CLOCK_COLON_ON_MS
+    int "Colon is lit this many ms at the start of every second (1000 = steady)"
+    range 100 1000
+    default 800
 
 # ---- keep the time across power-offs (no RTC: restores the time of the last save) ----
 config NICE_OLED_WIDGET_CLOCK_PERSIST

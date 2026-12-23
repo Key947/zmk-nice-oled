@@ -921,6 +921,14 @@ static void clock_tick_cb(void) {
         draw_canvas(w->obj, w->cbuf, &w->state);
     }
 }
+
+/* Colon blink: repaint only the colon box on every screen instead of redrawing all widgets. */
+static void clock_blink_cb(void) {
+    struct zmk_widget_screen *w;
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, w, node) {
+        nice_clock_draw_colon(lv_obj_get_child(w->obj, 0), nice_clock_mode() != NICE_CLOCK_ACTIVE);
+    }
+}
 #endif
 
 /**
@@ -1150,6 +1158,7 @@ int zmk_widget_screen_init(struct zmk_widget_screen *widget, lv_obj_t *parent) {
 
 #if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_CLOCK)
     nice_clock_start(clock_tick_cb);
+    nice_clock_set_blink_cb(clock_blink_cb);
 #endif
     widget_battery_status_init();
 #if IS_ENABLED(CONFIG_NICE_OLED_WIDGET_LAYER)
